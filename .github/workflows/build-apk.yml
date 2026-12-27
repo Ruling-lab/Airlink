@@ -28,19 +28,32 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # 自动提取版本号：打 Tag 触发用 Tag 名，手动触发自动读 app/build.gradle.kts 里的 versionName
+      - name: Extract Version
+        id: version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG_NAME="${{ github.ref_name }}"
+            RELEASE_NAME="AirLink ${{ github.ref_name }}"
+          else
+            APP_VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+            TAG_NAME="v${APP_VER}-build-${{ github.run_number }}"
+            RELEASE_NAME="AirLink v${APP_VER} (Build ${{ github.run_number }})"
+          fi
+          echo "tag_name=${TAG_NAME}" >> $GITHUB_OUTPUT
+          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
+
       - name: Build Release APK
         run: gradle assembleRelease --no-daemon
 
-      # 新增：自动重命名 APK 文件
+      # 用提取到的版本号自动重命名 APK
       - name: Rename APK
-        env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.7.1-build-{0}', github.run_number) }}
         run: |
-          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/AirLink-${VERSION}.apk"
+          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/AirLink-${{ steps.version.outputs.tag_name }}.apk"
 
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.7.1-build-{0}', github.run_number) }}
-          name: AirLink ${{ github.ref_type == 'tag' && github.ref_name || format('v1.7.1 (Build {0})', github.run_number) }}
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: ${{ steps.version.outputs.release_name }}
           files: app/build/outputs/apk/release/*.apk
