@@ -1,14 +1,11 @@
 name: Build and Release AirLink APK
 
 on:
-  # 推送 v 开头的标签（如 v1.7.1）时自动触发
   push:
     tags:
       - 'v*'
-  # 允许在 GitHub Actions 网页端手动点击按钮触发
   workflow_dispatch:
 
-# 赋予自动创建 Release 的权限
 permissions:
   contents: write
 
@@ -26,17 +23,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # 直接在云端安装 Gradle 8.7，不再依赖 gradlew 文件
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      # 直接编译 Release APK
       - name: Build Release APK
         run: gradle assembleRelease --no-daemon
 
-      # 自动创建 Release 并上传 APK
+      # 新增：自动重命名 APK 文件
+      - name: Rename APK
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.7.1-build-{0}', github.run_number) }}
+        run: |
+          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/AirLink-${VERSION}.apk"
+
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v2
         with:
