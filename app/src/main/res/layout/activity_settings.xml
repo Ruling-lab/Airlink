@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_page"
+    android:fillViewport="true">
+
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintWidth_max="560dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:id="@+id/btnBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="36dp" android:paddingHorizontal="14dp" android:paddingVertical="8dp" android:text="‹ 返回" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginHorizontal="10dp" android:layout_weight="1" android:maxLines="1" android:text="设置" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnResetDefaults" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="36dp" android:paddingHorizontal="14dp" android:paddingVertical="8dp" android:text="恢复默认" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 分组 1：音频回传、反控与悬浮灵动球 -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginTop="18dp" android:layout_marginBottom="8dp" android:text="音频、反控与悬浮球" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wi-Fi 音频回传" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="独立通道同步手机声音（车机连蓝牙时建议关闭）" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchAudio" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" />
+                </LinearLayout>
+
+                <TextView android:id="@+id/tvAudioSyncDelayValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="音画同步补偿（视频微延时）：0 ms（关闭）" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="仅接收端开启音频时生效；若仍感觉声音略慢于画面，建议调至 60~140ms（蓝牙耳机可调高）" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                <SeekBar android:id="@+id/seekAudioSyncDelay" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:max="30" android:progress="0" android:progressTint="@color/brand_blue" android:thumbTint="@color/brand_blue" />
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="跨屏反向触控" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="开启后接收端触控与侧滑返回均映射给发送端，点悬浮灵动球可解冻" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchReverseControl" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:id="@+id/tvAccessibilityState" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:layout_weight="1" android:text="发送端使用反控时需开启无障碍服务" android:textColor="@color/status_warn" android:textSize="12sp" />
+                    <TextView android:id="@+id/btnOpenAccessibility" android:layout_width="wrap_content" android:layout_height="32dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="开启无障碍" android:textColor="@color/brand_blue" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <TextView android:id="@+id/tvBallAlphaValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="悬浮灵动球不透明度：45%" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold" />
+                <SeekBar android:id="@+id/seekBallAlpha" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:max="85" android:progress="30" android:progressTint="@color/brand_blue" android:thumbTint="@color/brand_blue" />
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <TextView android:id="@+id/tvSwipeSensitivityValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="反控滑动距离比例：75%（0.75x）" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="调低可防止大屏滑动时手机列表或地图滑过头" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                <SeekBar android:id="@+id/seekSwipeSensitivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:max="110" android:progress="35" android:progressTint="@color/brand_blue" android:thumbTint="@color/brand_blue" />
+            </LinearLayout>
+
+            <!-- 分组 2：后台防杀与保活检测 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:layout_marginBottom="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="8dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="后台防杀与保活检测" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvKeepAliveBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_warn" android:paddingHorizontal="10dp" android:paddingVertical="3dp" android:text="检测中..." android:textColor="@color/status_warn" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="10dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="忽略电池优化" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/tvBatteryState" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="检测中..." android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/btnFixBattery" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="去关闭优化" android:textColor="@color/brand_blue" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="10dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="前台常驻通知权限" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/tvNotificationState" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="检测中..." android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/btnFixNotification" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="去开启" android:textColor="@color/brand_blue" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+
+                <TextView android:id="@+id/tvOemTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="厂商后台启动管理" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvOemGuide" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:lineSpacingExtra="2dp" android:text="关闭自动管理，允许后台活动" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnFixOemAutoStart" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:background="@drawable/bg_pill_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:text="打开后台启动管理" android:textColor="@color/white" android:textSize="12sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnToggleOemDone" android:layout_width="wrap_content" android:layout_height="36dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="14dp" android:text="标记我已设置" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 分组 3：画质与帧率 -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginTop="18dp" android:layout_marginBottom="8dp" android:text="画质与帧率" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分辨率上限" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <RadioGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical">
+                    <RadioButton android:id="@+id/rbRes720" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="720P 极速（1280px · 低延迟推荐）" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbRes900" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="900P 均衡（1600px）" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbRes1080" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1080P 高清（1920px）" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbResNative" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="原画分辨率（不缩放）" android:textColor="@color/text_primary" />
+                </RadioGroup>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="目标帧率" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <RadioGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                    <RadioButton android:id="@+id/rbFps30" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="20dp" android:text="30 FPS" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbFps60" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="60 FPS（推荐）" android:textColor="@color/text_primary" />
+                </RadioGroup>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="视频码率" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvBitrateValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="4 Mbps" android:textColor="@color/brand_blue" android:textSize="13sp" android:textStyle="bold" />
+                <SeekBar android:id="@+id/seekBitrate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:max="15" android:progress="3" android:progressTint="@color/brand_blue" android:thumbTint="@color/brand_blue" />
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="关键帧间隔（I-Frame）" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <RadioGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                    <RadioButton android:id="@+id/rbIFrame1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="16dp" android:text="1 秒" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbIFrame2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="16dp" android:text="2 秒" android:textColor="@color/text_primary" />
+                    <RadioButton android:id="@+id/rbIFrame3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3 秒" android:textColor="@color/text_primary" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <!-- 分组 4：低延迟与显示 -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginTop="18dp" android:layout_marginBottom="8dp" android:text="低延迟与画面同步" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="自动跟随发送端旋转" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="发送端横竖屏切换时动态重配分辨率并自动旋转接收端" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchAutoOrient" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="超低延迟模式" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="禁用 B 帧重排并启用硬件低延迟直出" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchLowLatency" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="接收端默认铺满全屏" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="关闭则完整等比适应，灵动球内可随时切换" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchFillScreen" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="画面角落显示实时参数浮窗" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="关闭后仅在点击悬浮灵动球时查看" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchShowStats" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="显示帧率 (FPS)" android:textColor="@color/text_primary" android:textSize="14sp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchStatFps" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="显示网络延迟 (ms)" android:textColor="@color/text_primary" android:textSize="14sp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchStatLatency" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="显示传输码率 (Mbps)" android:textColor="@color/text_primary" android:textSize="14sp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchStatBitrate" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="显示实时分辨率" android:textColor="@color/text_primary" android:textSize="14sp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchStatResolution" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="默认传输端口（音频自动使用 端口+1）" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etDefaultPort" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:background="@drawable/bg_input_light" android:hint="58888" android:inputType="number" android:paddingHorizontal="14dp" android:text="58888" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
+            </LinearLayout>
+
+            <Button android:id="@+id/btnSaveSettings" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="18dp" android:backgroundTint="@color/brand_blue" android:text="保存设置" android:textColor="@color/white" android:textSize="15sp" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>

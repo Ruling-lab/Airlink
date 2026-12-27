@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/surfaceContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <TextureView
+        android:id="@+id/textureView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 等待连接界面 -->
+    <ScrollView
+        android:id="@+id/waitingPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg_page"
+        android:fillViewport="true">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_light"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="22dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_max="460dp">
+
+                <TextView android:id="@+id/tvStatusBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_soft" android:paddingHorizontal="14dp" android:paddingVertical="6dp" android:text="等待发送端连接" android:textColor="@color/brand_blue" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/ivQrCode" android:layout_width="210dp" android:layout_height="210dp" android:layout_marginTop="16dp" android:background="@drawable/bg_input_light" android:contentDescription="投屏配对二维码" android:padding="10dp" />
+                <TextView android:id="@+id/tvIpAddress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="0.0.0.0:58888" android:textColor="@color/text_primary" android:textSize="21sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvNetworkHint" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="发送端打开 AirLink，扫码或输入上方 IP 连接" android:textColor="@color/text_secondary" android:textSize="13sp" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnSwitchIp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="40dp" android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:text="切换网卡" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnRefreshNetwork" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_pill_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="40dp" android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:text="刷新网络" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnBack" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="40dp" android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:text="返回" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
+
+    <!-- 左上角极简半透明实时参数胶囊（可在设置中按需开关各项参数） -->
+    <TextView
+        android:id="@+id/tvLiveHud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="14dp"
+        android:background="#80111827"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:text="60FPS · 12ms · 4.0M"
+        android:textColor="#E2E8F0"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- 类似苹果 AssistiveTouch 的可拖拽半透明「悬浮灵动球」 -->
+    <FrameLayout
+        android:id="@+id/floatingBall"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_assistive_ball_outer"
+        android:elevation="10dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_assistive_ball_inner" />
+    </FrameLayout>
+
+    <!-- 点击灵动球后弹出的毛玻璃快捷控制面板 -->
+    <FrameLayout
+        android:id="@+id/assistiveMenuOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/assistiveMenuCard"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_card_light"
+            android:elevation="12dp"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvMenuConnInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="已连接"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMenuStats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_soft"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="60 FPS"
+                    android:textColor="@color/brand_blue"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 反控快捷按键行 -->
+            <LinearLayout
+                android:id="@+id/menuReverseRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/btnMenuNavBack" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:text="◁ 返回" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnMenuNavHome" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:text="○ 主页" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnMenuNavRecents" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:text="▢ 任务" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 解冻 / 恢复全接管 -->
+            <TextView
+                android:id="@+id/btnMenuToggleLock"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_pill_soft"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="解冻本机（当前：全接管）"
+                android:textColor="@color/brand_blue"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <!-- 旋转与缩放 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/btnMenuRotate" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:text="手动旋转 90°" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnMenuScale" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_input_light" android:clickable="true" android:focusable="true" android:gravity="center" android:text="缩放：适应" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnMenuDisconnect"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_pill_primary"
+                android:backgroundTint="@color/danger_red"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="断开投屏"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

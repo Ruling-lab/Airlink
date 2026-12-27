@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootFrame"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_page">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingBottom="96dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_max="560dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_icon_circle_blue" android:contentDescription="AirLink 图标" android:padding="4dp" android:src="@drawable/ic_launcher_foreground" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="AirLink" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnRefreshIp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="36dp" android:paddingHorizontal="14dp" android:paddingVertical="8dp" android:text="刷新" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnSettings" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:maxLines="1" android:minHeight="36dp" android:paddingHorizontal="14dp" android:paddingVertical="8dp" android:text="⚡ 设置" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="投屏模式" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:paddingVertical="4dp">
+                    <LinearLayout android:id="@+id/cardReceiver" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="16dp" android:paddingVertical="16dp">
+                        <ImageView android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_icon_circle_blue" android:contentDescription="接收端" android:padding="9dp" android:src="@drawable/ic_cast_screen" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="接收端（平板 / 大屏 / 车机）" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:lineSpacingExtra="2dp" android:text="自动同步横竖屏、悬浮灵动球零遮挡与全接管反控" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                        </LinearLayout>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="开启 ›" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/divider_soft" />
+
+                    <LinearLayout android:id="@+id/cardSender" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="16dp" android:paddingVertical="16dp">
+                        <ImageView android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_icon_circle_cyan" android:contentDescription="发送端" android:padding="9dp" android:src="@drawable/ic_phone_send" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="发送端（投出本机屏幕）" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:lineSpacingExtra="2dp" android:text="竖屏自由扫码或 IP 直连，横竖屏动态无黑边切换" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                        </LinearLayout>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="连接 ›" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="网络与参数概览" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="当前投屏配置" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/tvConfigSummary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/bg_pill_soft" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:text="720P 极速 · 60FPS · 4Mbps · 超低延迟" android:textColor="@color/brand_blue" android:textSize="12sp" android:textStyle="bold" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="本机局域网 / 热点地址" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/tvNetworkInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:lineSpacingExtra="3dp" android:text="正在检测网络..." android:textColor="@color/text_secondary" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
+
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:paddingHorizontal="16dp" android:paddingBottom="14dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="60dp" android:background="@drawable/bg_floating_dock" android:elevation="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="6dp" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintWidth_max="420dp">
+            <LinearLayout android:id="@+id/navHome" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:background="@drawable/bg_dock_active_pill" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:contentDescription="主页" android:src="@drawable/ic_home_tab" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="主页" android:textColor="@color/brand_blue" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/navReceiver" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:contentDescription="接收" android:src="@drawable/ic_cast_screen" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="接收" android:textColor="@color/text_secondary" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/navSender" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:contentDescription="投屏" android:src="@drawable/ic_phone_send" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="投屏" android:textColor="@color/text_secondary" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/navSettings" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:contentDescription="设置" android:src="@drawable/ic_settings_tab" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="设置" android:textColor="@color/text_secondary" android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

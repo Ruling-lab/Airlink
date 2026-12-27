@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirLink 轻映</string>
+    <string name="accessibility_desc">用于接收来自接收端设备的反向触控手势，实现多设备跨屏互联操控。</string>
+</resources>
