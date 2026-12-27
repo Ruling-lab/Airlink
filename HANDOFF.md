@@ -1,9 +1,9 @@
 # AirLink Engineering Handoff Document
 
 > **Project**: `AirLink` (`com.airlink.cast`)  
-> **Current Version**: `v1.7.0` (`versionCode = 8`)  
+> **Current Version**: `v1.7.1` (`versionCode = 9`)  
 > **Vision & Scope**: General-purpose, low-latency **cross-device screen mirroring and interconnection** across Android phones, tablets, smart displays/TVs, and Android car head units (`minSdk = 26`, `targetSdk = 34`), designed to evolve into a broader multi-device interconnection suite.  
-> **GitHub Repository**: `https://github.com/Ruling-lab/Airscreen-for-car`  
+> **GitHub Repository**: `https://github.com/Ruling-lab/Airlink`  
 > **UI Style**: Light MIUIX / HyperOS-inspired (`#EEF3FB` canvas, `#FFFFFF` 24dp grouped cards, `#2563EB` accents)
 
 ---
@@ -12,10 +12,10 @@
 
 AirLink is a **single-APK, dual-role Android screen-mirroring and remote-control app** where any Android device can act as either Sender or Receiver over Wi-Fi LAN, hotspot, or USB tethering via QR code or direct IP.
 
-As of **v1.7.0**, the following capabilities are implemented and verified (XML/Kotlin/ViewBinding/Manifest validated):
+As of **v1.7.1**, the following capabilities are implemented and verified (XML/Kotlin/ViewBinding/Manifest validated):
 - **Core Video Mirroring**: 60 FPS hardware H.264 (`MediaProjection` + `MediaCodec`) over TCP with Baseline profile (zero B-frames), `TCP_NODELAY`, `IPTOS_LOWDELAY`, and dual-thread receiver decoding/rendering.
 - **Dynamic Orientation & Resolution Sync**: Sender listens to `DisplayManager.DisplayListener`; on rotation it recreates the encoder, resizes `VirtualDisplay`, and sends `TYPE_RESIZE` in-band so the Receiver rebuilds its decoder and auto-rotates (`TextureView` + GPU `Matrix`) cleanly on any screen aspect ratio.
-- **Optional Wi-Fi Audio (`port + 1`)**: Independent TCP stream carrying 44.1 kHz Mono 16-bit PCM via `AudioPlaybackCaptureConfiguration` -> low-latency `AudioTrack`.
+- **Optional Low-Latency UDP Wi-Fi Audio (`port + 1`) & Lip-Sync Compensation**: Independent UDP stream carrying **48 kHz Mono 16-bit PCM** in 10ms (`960 B`) chunks with `[sessionId: 4B][seq: 4B]` headers via `AudioPlaybackCaptureConfiguration` -> 48 kHz Fast Track `AudioTrack`, with receiver-side zero-backlog draining (retaining at most 2 packets / 20ms) and configurable compressed-frame video delay (`audioSyncDelayMs`, `0–300ms`) for lip-sync alignment.
 - **Optional Reverse Touch Control**: Full-duplex reverse channel on the main TCP socket using real-time streaming gestures (`CTRL_TOUCH_DOWN` / `CTRL_TOUCH_MOVE` / `CTRL_TOUCH_UP` via `StrokeDescription.continueStroke()`), inverse-matrix coordinate mapping, adjustable swipe sensitivity (`0.40x–1.50x`, default `0.75x`), and full Receiver back-gesture takeover until unlocked.
 - **AssistiveTouch Floating Ball & Configurable HUD**: Draggable edge-snapping ball (opacity `15%–100%`) plus individually toggleable corner HUD metrics (`FPS`, `ms` RTT latency, `Mbps`, resolution).
 - **Keep-Alive Diagnostics**: Live checks and OEM-aware shortcuts (Huawei/Honor, Xiaomi/HyperOS, OPPO/OnePlus, vivo/iQOO) for battery optimization, notification permission, and Accessibility service.
@@ -37,21 +37,22 @@ As of **v1.7.0**, the following capabilities are implemented and verified (XML/K
 |  - RemoteControlAccessibilitySvc  |  + CTRL_PING (1Hz RTT probe)                |  - AssistiveTouch Floating Ball    |
 +-----------------------------------+                                             +------------------------------------+
                  |                                                                                 ^
-                 |                  Independent TCP Port (videoPort + 1, optional)                 |
+                 |                  Independent UDP Port (videoPort + 1, optional)                 |
                  +-------------------------------------------------------------------------------->+
-                     44.1kHz Mono 16-bit PCM (AudioPlaybackCapture -> AudioTrack)
+               48kHz Mono 16-bit PCM, 10ms chunks [sessionId][seq] (zero-backlog drain)
 ```
 
 ### Threading Model
 - **Sender (`ScreenCastService`)**:
   - `AirLink-Sender` (`THREAD_PRIORITY_URGENT_DISPLAY`): Socket connect, encoder drain loop, `pendingResize` handling, `pendingPongTimeMs` reply, 3s heartbeat.
   - `AirLink-CtrlRx` (`THREAD_PRIORITY_URGENT_DISPLAY`): Blocking `DataInputStream` reader on the same socket; posts touch/global actions to `RemoteControlAccessibilityService` on the main looper.
-  - `AirLink-AudioTx` (`THREAD_PRIORITY_URGENT_AUDIO`): Independent socket to `port + 1`; streams `AudioRecord` in ~20ms (`1764` byte) chunks.
+  - `AirLink-AudioTx` (`THREAD_PRIORITY_URGENT_AUDIO`): Independent UDP `DatagramSocket` to `port + 1` (`8KB` send buffer, `IPTOS_LOWDELAY`); streams 48 kHz `AudioRecord` in 10ms (`960` byte) chunks prefixed with `[sessionId: 4B][seq: 4B]`.
 - **Receiver (`CastServer`)**:
-  - `AirLink-Server`: `ServerSocket.accept()` loop + packet reader (`THREAD_PRIORITY_URGENT_AUDIO`) feeding `MediaCodec` input buffers.
+  - `AirLink-Server`: `ServerSocket.accept()` loop + packet reader (`THREAD_PRIORITY_URGENT_AUDIO`) feeding `MediaCodec` directly (or pushing compressed packets into the bounded delay queue when `videoDelayMs > 0`).
+  - `AirLink-VideoDelayFeeder` (`THREAD_PRIORITY_URGENT_DISPLAY`, optional): Active only when `enableAudio && audioSyncDelayMs > 0`; paces compressed video frames out of `LinkedBlockingQueue` at `releaseAtMs` without blocking `TYPE_PONG` or `TYPE_RESIZE`.
   - `AirLink-Render` (`THREAD_PRIORITY_URGENT_DISPLAY`): Dedicated loop calling `dequeueOutputBuffer` -> `releaseOutputBuffer(..., true)` and firing 1Hz stats + `CTRL_PING`.
   - `AirLink-CtrlTx` (`Thread.MAX_PRIORITY` single-thread executor): Serializes `ControlEvent` writes asynchronously so UI touch events never block.
-  - `AirLink-AudioRx`: Independent `ServerSocket(port + 1)` feeding `AudioTrack(PERFORMANCE_MODE_LOW_LATENCY)`.
+  - `AirLink-AudioRx` (`THREAD_PRIORITY_URGENT_AUDIO`): Non-blocking `DatagramChannel` + `Selector` bound to UDP `port + 1`; drains kernel buffer per wakeup keeping at most 2 newest chunks (`20ms`), auto-flushes on `sessionId` change or `200ms` silence, and writes to 48 kHz `AudioTrack(PERFORMANCE_MODE_LOW_LATENCY)`.
 
 ---
 
@@ -83,6 +84,11 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
 - `0x17` (`CTRL_TOUCH_MOVE`): `[xNorm: 4B][yNorm: 4B]` (throttled at `14ms` / `0.004` norm delta)
 - `0x18` (`CTRL_TOUCH_UP`): `[xNorm: 4B][yNorm: 4B]`
 
+### Audio UDP Packets (Sender -> Receiver on `videoPort + 1`, Big-Endian)
+- Format: `[SessionId: 4B] [Seq: 4B] [PCM Payload: 960 B]` (`48 kHz`, Mono, `PCM_16BIT`, `10ms` per datagram)
+- `SessionId`: Non-zero per-session random/timestamp token; a change triggers immediate receiver `AudioTrack.flush()` and queue reset
+- `Seq`: Monotonic packet counter; stale/out-of-order packets (`diff <= 0 && diff > -50`) are dropped
+
 ---
 
 ## 4. Key Engineering Decisions & Gotchas (Do Not Regress!)
@@ -101,6 +107,8 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
    - Only passes `FOREGROUND_SERVICE_TYPE_MICROPHONE` to `startForeground()` when `enableAudio && RECORD_AUDIO` is granted; uses `MediaProjectionConfig.createConfigForDefaultDisplay()` on API 34+ so full-screen capture is selected by default.
 7. **Release Signing**:
    - `app/build.gradle.kts` currently uses `signingConfigs.getByName("debug")` for `release` so CI builds installable APKs with zero keystore setup. Replace with an encrypted release keystore secret before public store distribution.
+8. **48 kHz UDP Audio Fast Track + Zero-Backlog Drain & Lip-Sync Compensation**:
+   - Previous 44.1 kHz TCP audio bypassed Android's native 48 kHz HAL Fast Track (adding resampler/Normal-Mixer latency) and accumulated unbounded playback lag after Wi-Fi retries or clock drift. v1.7.1 switches `port + 1` to 48 kHz 10ms UDP datagrams with receiver-side socket draining (keeping ≤2 packets / 20ms) and adds an optional compressed-frame video delay (`audioSyncDelayMs`, 0–300ms) in `CastServer` to match intrinsic `AudioPlaybackCapture` or Bluetooth output latency. Note: Sender and Receiver must both run v1.7.1+ for audio compatibility.
 
 ---
 
@@ -108,18 +116,18 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
 
 | Path | Responsibility |
 | :--- | :--- |
-| `.github/workflows/build-apk.yml` | CI workflow (JDK 17 + Gradle 8.7 -> `AirLink-v1.7.0-release-apk`) |
-| `app/build.gradle.kts` | Module dependencies, `com.airlink.cast`, `v1.7.0` |
+| `.github/workflows/build-apk.yml` | CI workflow (JDK 17 + Gradle 8.7 -> `AirLink-v1.7.1-release-apk`) |
+| `app/build.gradle.kts` | Module dependencies, `com.airlink.cast`, `v1.7.1` |
 | `app/src/main/AndroidManifest.xml` | Permissions, Activities, Services, Accessibility registration |
-| `.../protocol/CastProtocol.kt` | Binary framing, resize, ping/pong, streaming touch & `airlink://` QR parser |
-| `.../settings/CastSettings.kt` | `SharedPreferences` config model (video, audio, control, sensitivity, HUD, ball alpha) |
+| `.../protocol/CastProtocol.kt` | Binary framing, resize, ping/pong, streaming touch, 48kHz UDP audio constants & `airlink://` QR parser |
+| `.../settings/CastSettings.kt` | `SharedPreferences` config model (video, audio, lip-sync delay, control, sensitivity, HUD, ball alpha) |
 | `.../settings/SettingsActivity.kt` | Settings UI + live keep-alive & accessibility status checks |
 | `.../MainActivity.kt` | Unified dual-role home screen with floating pill dock |
 | `.../receiver/ReceiverActivity.kt` | `TextureView` matrix renderer, AssistiveTouch ball, takeover back-intercept, HUD |
-| `.../receiver/CastServer.kt` | TCP server, dual-thread H.264 decoder, dynamic `TYPE_RESIZE`, 1Hz RTT ping |
-| `.../receiver/AudioReceiver.kt` | Low-latency PCM `AudioTrack` player on `port + 1` |
+| `.../receiver/CastServer.kt` | TCP server, dual-thread H.264 decoder, optional video lip-sync delay feeder, dynamic `TYPE_RESIZE`, 1Hz RTT ping |
+| `.../receiver/AudioReceiver.kt` | Non-blocking UDP 48kHz PCM `AudioTrack` player on `port + 1` with zero-backlog drain |
 | `.../sender/SenderActivity.kt` | QR/IP connection UI, permission flow, keep-alive diagnostics |
-| `.../sender/ScreenCastService.kt` | Foreground service, `MediaProjection`, dynamic H.264 encoder, `AudioRecord`, control reader, `WakeLock`/`WifiLock` |
+| `.../sender/ScreenCastService.kt` | Foreground service, `MediaProjection`, dynamic H.264 encoder, 48kHz UDP `AudioRecord` streamer, control reader, `WakeLock`/`WifiLock` |
 | `.../sender/RemoteControlAccessibilityService.kt` | Main-thread `continueStroke` gesture injector & global actions |
 | `.../sender/PortraitCaptureActivity.kt` | Unlocked portrait/sensor QR scanner activity |
 | `.../util/KeepAliveHelper.kt` | Battery optimization, notification, accessibility checks & OEM deep-links |

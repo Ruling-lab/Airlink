@@ -13,7 +13,7 @@
 | **网络发现与配对** | `NetworkInterface` 多网卡探测 + ZXing 二维码生成/扫码 + IP 直连 | 兼容同局域网 Wi-Fi、设备热点与 USB 共享，支持历史 IP 记忆 |
 | **视频传输与解码** | 自定义二进制帧协议 (`YCAS`) + 双线程 TCP 收包/高优先级渲染 | 紧缩缓冲区 + `TCP_NODELAY` + `IPTOS_LOWDELAY`，避免帧堆积 |
 | **画面自适应渲染** | `TextureView` + GPU `Matrix` 正/逆矩阵变换 + 动态 `TYPE_RESIZE` | 随发送端横竖屏实时重建解码器与画布比例，适配任意屏幕尺寸 |
-| **音频同步（可选）** | 独立 TCP 端口（视频端口 + 1）+ `AudioPlaybackCapture` + 低延迟 `AudioTrack` | 44.1kHz 16-bit PCM 独立传输，与视频流完全隔离、不拖慢画面 |
+| **音频同步（可选）** | 独立 UDP 端口（视频端口 + 1）+ 48kHz `AudioPlaybackCapture` + Fast Track `AudioTrack` + 可选视频微延时 | 10ms 分块无阻塞传输、零积压追帧，配合 0–300ms 音画同步补偿消除声音滞后 |
 | **反向触控（可选）** | TCP 全双工反向通道 + `AccessibilityService` 实时流式 `continueStroke` | 接收端手势与侧滑返回实时映射到发送端，支持滑动距离比例调节 |
 | **云端构建** | GitHub Actions (`ubuntu-latest` + JDK 17 + Gradle 8.7) | 免本地 Android Studio，直接产出可安装的 `app-release.apk` |
 
@@ -53,6 +53,11 @@
 - 协议升级为实时流式 `CTRL_TOUCH_DOWN / MOVE / UP`，发送端通过 `StrokeDescription.continueStroke()` 实现手指按下即跟手滑动，并在主线程派发、开启 `flagRetrieveInteractiveWindows` 以兼容 H5 / 混合框架应用。
 - 设置页新增「反控滑动距离比例」滑块（40%–150%，默认 75%），解决大屏操控小屏时滑动距离过长的问题。
 - 正式更名为 **AirLink 轻映**（包名 `com.airlink.cast`），定位升级为通用多设备投屏与互联工具，并集成 `.github/workflows/build-apk.yml` 实现 GitHub Actions 云端自动编译 Release APK。
+
+### v1.7.1 — 超低延迟 UDP 48kHz 音频重构与音画同步补偿
+- 音频采样率由 `44.1kHz` 升级为 Android 原生 HAL 频率 `48kHz`，单次采集分块压缩至 `10ms (960 B)`，避免重采样并命中 `AudioTrack` 低延迟 Fast Track。
+- 独立音频通道（`视频端口 + 1`）由 TCP 重构为低延迟 UDP（附加 `[sessionId: 4B][seq: 4B]` 包头与 `IPTOS_LOWDELAY`），接收端采用非阻塞 `DatagramChannel + Selector` 每次唤醒排空网卡队列并最多仅保留最新 2 帧（20ms），彻底杜绝 Wi-Fi 重传和时钟漂移造成的声音累积滞后；重连或静音超 200ms 自动 `flush()`。
+- 接收端 `CastServer` 新增可选压缩帧微延时队列（不影响 `TYPE_PONG` 与横竖屏 `TYPE_RESIZE`），并在设置页新增「音画同步补偿（视频微延时）」滑块（0–300ms，默认 0ms），用于精准对齐系统采集固有延迟或接收端蓝牙耳机延迟。
 
 ---
 
