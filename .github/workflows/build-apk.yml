@@ -1,10 +1,16 @@
-name: Build and Release AirLink APK
+name: Build AirLink Release APK
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: '同时发布为 GitHub Release（供客户端自动检查更新）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -12,10 +18,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract App Version
+        id: version
+        run: |
+          APP_VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "app_version=${APP_VER}" >> "$GITHUB_OUTPUT"
+          echo "Detected version: ${APP_VER}"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -28,32 +40,42 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      # 自动提取版本号：打 Tag 触发用 Tag 名，手动触发自动读 app/build.gradle.kts 里的 versionName
-      - name: Extract Version
-        id: version
+      - name: Prepare Release Keystore (Optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.AIRLINK_KEYSTORE_BASE64 }}
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG_NAME="${{ github.ref_name }}"
-            RELEASE_NAME="AirLink ${{ github.ref_name }}"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/airlink-release.jks"
+            echo "AIRLINK_KEYSTORE_PATH=$RUNNER_TEMP/airlink-release.jks" >> "$GITHUB_ENV"
+            echo "Using persistent release keystore from GitHub Secrets."
           else
-            APP_VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-            TAG_NAME="v${APP_VER}-build-${{ github.run_number }}"
-            RELEASE_NAME="AirLink v${APP_VER} (Build ${{ github.run_number }})"
+            echo "No release keystore secret configured; falling back to debug signing."
           fi
-          echo "tag_name=${TAG_NAME}" >> $GITHUB_OUTPUT
-          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
+        env:
+          AIRLINK_KEYSTORE_PASSWORD: ${{ secrets.AIRLINK_KEYSTORE_PASSWORD }}
+          AIRLINK_KEY_ALIAS: ${{ secrets.AIRLINK_KEY_ALIAS }}
+          AIRLINK_KEY_PASSWORD: ${{ secrets.AIRLINK_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
-      # 用提取到的版本号自动重命名 APK
-      - name: Rename APK
+      - name: Rename Release APK
         run: |
-          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/AirLink-${{ steps.version.outputs.tag_name }}.apk"
+          mkdir -p release-assets
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/AirLink-v${{ steps.version.outputs.app_version }}.apk"
 
-      - name: Create Release and Upload APK
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirLink-v${{ steps.version.outputs.app_version }}-release-apk
+          path: release-assets/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.version.outputs.tag_name }}
-          name: ${{ steps.version.outputs.release_name }}
-          files: app/build/outputs/apk/release/*.apk
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', steps.version.outputs.app_version) }}
+          name: AirLink v${{ steps.version.outputs.app_version }}
+          generate_release_notes: true
+          files: release-assets/*.apk
