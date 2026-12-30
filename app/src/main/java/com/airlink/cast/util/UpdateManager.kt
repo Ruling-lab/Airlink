@@ -270,7 +270,8 @@ object UpdateManager {
                 Log.w(TAG, "Auto download failed: ${e.message}")
                 mainHandler.post {
                     if (activity.isFinishing || activity.isDestroyed) return@post
-                    Toast.makeText(activity, "自动下载更新失败：${e.message ?: "网络异常"}", Toast.LENGTH_SHORT).show()
+                    val errMsg = e.message ?: "网络异常"
+                    Toast.makeText(activity, "自动下载更新失败：$errMsg", Toast.LENGTH_SHORT).show()
                 }
             } finally {
                 isDownloading.set(false)
@@ -344,4 +345,289 @@ object UpdateManager {
                                 total / (1024.0 * 1024.0)
                             )
                         } else {
-                            progressBar.is
+                            progressBar.isIndeterminate = true
+                            tvProgress.text = String.format(
+                                Locale.US,
+                                "已下载 %.1f MB...",
+                                downloaded / (1024.0 * 1024.0)
+                            )
+                        }
+                    }
+                }
+                mainHandler.post {
+                    if (dialog.isShowing) dialog.dismiss()
+                    if (!activity.isFinishing && !activity.isDestroyed && !cancelled.get()) {
+                        installOrRequestPermission(activity, apkFile, release)
+                    }
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    if (dialog.isShowing) dialog.dismiss()
+                    if (cancelled.get()) {
+                        Toast.makeText(activity, "已取消下载更新", Toast.LENGTH_SHORT).show()
+                    } else if (!activity.isFinishing && !activity.isDestroyed) {
+                        val errMsg = e.message ?: "网络连接中断"
+                        AlertDialog.Builder(activity)
+                            .setTitle("下载更新失败")
+                            .setMessage("原因：$errMsg\n\n你可以稍后重试，或直接在浏览器中打开 GitHub Releases 下载。")
+                            .setPositiveButton("浏览器打开") { _, _ -> openReleasesPage(activity, release.htmlUrl) }
+                            .setNegativeButton("关闭", null)
+                            .show()
+                    }
+                }
+            } finally {
+                isDownloading.set(false)
+            }
+        }, "AirLink-UpdateDl").start()
+    }
+
+    private fun installOrRequestPermission(activity: AppCompatActivity, apkFile: File, release: ReleaseInfo) {
+        if (!activity.packageManager.canRequestPackageInstalls()) {
+            pendingInstallApkPath = apkFile.absolutePath
+            AlertDialog.Builder(activity)
+                .setTitle("新版本 ${release.tagName} 已就绪")
+                .setMessage("安装包已下载完成。请授予 AirLink「安装未知应用」权限，返回后将自动调起系统安装界面。")
+                .setCancelable(true)
+                .setPositiveButton("去开启权限") { _, _ ->
+                    try {
+                        activity.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:${activity.packageName}")
+                            )
+                        )
+                    } catch (_: Exception) {
+                        KeepAliveHelper.openAppDetails(activity)
+                    }
+                }
+                .setNegativeButton("暂不安装") { _, _ ->
+                    pendingInstallApkPath = null
+                }
+                .show()
+            return
+        }
+        launchApkInstaller(activity, apkFile)
+    }
+
+    private fun launchApkInstaller(context: Context, apkFile: File) {
+        try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to launch APK installer", e)
+            Toast.makeText(context, "调起系统安装器失败：${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun fetchLatestRelease(context: Context): CheckResult {
+        val currentVersion = getCurrentVersionName(context)
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "AirLink-Android/$currentVersion")
+            }
+
+            when (val code = conn.responseCode) {
+                HttpURLConnection.HTTP_OK -> {
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val json = JSONObject(body)
+                    val tagName = json.optString("tag_name", "").trim()
+                    if (tagName.isEmpty()) {
+                        return CheckResult.Error("GitHub Release 版本信息无效")
+                    }
+                    if (!isNewerVersion(tagName, currentVersion)) {
+                        return CheckResult.UpToDate(currentVersion, tagName)
+                    }
+
+                    val assets = json.optJSONArray("assets")
+                    var apkName: String? = null
+                    var apkUrl: String? = null
+                    var apkSize = 0L
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val asset = assets.optJSONObject(i) ?: continue
+                            val name = asset.optString("name", "")
+                            if (name.endsWith(".apk", ignoreCase = true)) {
+                                apkName = name
+                                apkUrl = asset.optString("browser_download_url", "").takeIf { it.isNotBlank() }
+                                apkSize = asset.optLong("size", 0L)
+                                break
+                            }
+                        }
+                    }
+
+                    val release = ReleaseInfo(
+                        tagName = tagName,
+                        title = json.optString("name", tagName).ifBlank { tagName },
+                        releaseNotes = json.optString("body", ""),
+                        htmlUrl = json.optString("html_url", RELEASES_PAGE_URL).ifBlank { RELEASES_PAGE_URL },
+                        apkName = apkName,
+                        apkDownloadUrl = apkUrl,
+                        apkSizeBytes = apkSize
+                    )
+                    CheckResult.UpdateAvailable(currentVersion, release)
+                }
+                HttpURLConnection.HTTP_NOT_FOUND ->
+                    CheckResult.Error("GitHub 仓库暂未发布正式 Release 版本")
+                HttpURLConnection.HTTP_FORBIDDEN ->
+                    CheckResult.Error("GitHub API 访问受限，请稍后重试或前往网页查看")
+                else ->
+                    CheckResult.Error("检查更新失败（HTTP $code）")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Check update failed: ${e.message}")
+            CheckResult.Error("无法连接 GitHub，请检查当前网络环境")
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun downloadApk(
+        context: Context,
+        downloadUrl: String,
+        tagName: String,
+        expectedSize: Long,
+        cancelled: AtomicBoolean,
+        onProgress: ((Long, Long) -> Unit)?
+    ): File {
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val safeTag = tagName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val targetFile = File(dir, "AirLink-$safeTag.apk")
+        val tmpFile = File(dir, "AirLink-$safeTag.apk.tmp")
+
+        // 若本地已有完整缓存安装包，直接复用
+        if (targetFile.exists() && expectedSize > 0L && targetFile.length() == expectedSize) {
+            onProgress?.invoke(expectedSize, expectedSize)
+            return targetFile
+        }
+
+        // 清理历史残留包，控制缓存体积
+        dir.listFiles()?.forEach { old ->
+            if (old.absolutePath != targetFile.absolutePath) {
+                try { old.delete() } catch (_: Exception) {}
+            }
+        }
+        if (tmpFile.exists()) tmpFile.delete()
+
+        val conn = openFollowingRedirects(downloadUrl, getCurrentVersionName(context))
+        try {
+            val code = conn.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw IOException("服务器返回 HTTP $code")
+            }
+            val totalBytes = conn.contentLengthLong.let { if (it > 0L) it else expectedSize }
+            var downloaded = 0L
+            var lastUiNotify = 0L
+
+            BufferedInputStream(conn.inputStream, 16 * 1024).use { input ->
+                FileOutputStream(tmpFile).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        if (cancelled.get()) {
+                            throw IOException("下载已取消")
+                        }
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val now = System.currentTimeMillis()
+                        if (now - lastUiNotify >= 100L || (totalBytes > 0L && downloaded >= totalBytes)) {
+                            lastUiNotify = now
+                            onProgress?.invoke(downloaded, totalBytes)
+                        }
+                    }
+                    output.flush()
+                }
+            }
+
+            if (downloaded <= 0L) {
+                tmpFile.delete()
+                throw IOException("下载的安装包为空")
+            }
+            if (targetFile.exists()) targetFile.delete()
+            if (!tmpFile.renameTo(targetFile)) {
+                throw IOException("保存更新安装包失败")
+            }
+            return targetFile
+        } catch (e: Exception) {
+            try { tmpFile.delete() } catch (_: Exception) {}
+            throw e
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun openFollowingRedirects(startUrl: String, currentVersion: String): HttpURLConnection {
+        var currentUrl = startUrl
+        repeat(6) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "AirLink-Android/$currentVersion")
+                setRequestProperty("Accept", "application/octet-stream, */*")
+            }
+            val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 || code == 308
+            ) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (location.isNullOrBlank()) throw IOException("下载重定向地址为空")
+                currentUrl = URL(URL(currentUrl), location).toString()
+            } else {
+                return conn
+            }
+        }
+        throw IOException("下载重定向次数过多")
+    }
+
+    /**
+     * 语义化版本对比：支持 v1.8.0、1.8.1、v1.9.0-beta.1 等格式。
+     * 返回 true 表示 remoteTag 严格高于 localVersion。
+     */
+    fun isNewerVersion(remoteTag: String, localVersion: String): Boolean {
+        val (remoteNums, remotePre) = parseSemVer(remoteTag)
+        val (localNums, localPre) = parseSemVer(localVersion)
+        val maxLen = maxOf(remoteNums.size, localNums.size)
+        for (i in 0 until maxLen) {
+            val r = remoteNums.getOrElse(i) { 0 }
+            val l = localNums.getOrElse(i) { 0 }
+            if (r != l) return r > l
+        }
+        // 主版本号一致时，正式版（无后缀）高于预发布版（有 -beta/-rc 后缀）
+        if (remotePre.isEmpty() && localPre.isNotEmpty()) return true
+        return false
+    }
+
+    private fun parseSemVer(raw: String): Pair<List<Int>, String> {
+        val cleaned = raw.trim().removePrefix("v").removePrefix("V")
+        val dashIdx = cleaned.indexOf('-')
+        val core = if (dashIdx >= 0) cleaned.substring(0, dashIdx) else cleaned
+        val pre = if (dashIdx >= 0) cleaned.substring(dashIdx + 1) else ""
+        val nums = core.split('.').map { part ->
+            part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+        }
+        return nums to pre
+    }
+}
