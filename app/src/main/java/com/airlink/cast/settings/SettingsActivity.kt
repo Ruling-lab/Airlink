@@ -11,6 +11,7 @@ import com.airlink.cast.databinding.ActivitySettingsBinding
 import com.airlink.cast.protocol.CastProtocol
 import com.airlink.cast.util.InsetsHelper
 import com.airlink.cast.util.KeepAliveHelper
+import com.airlink.cast.util.UpdateManager
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -75,6 +76,29 @@ class SettingsActivity : AppCompatActivity() {
             refreshKeepAliveCard()
         }
 
+        binding.switchAutoDownloadUpdate.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked && !binding.switchAutoCheckUpdate.isChecked) {
+                binding.switchAutoCheckUpdate.isChecked = true
+            }
+        }
+        binding.switchAutoCheckUpdate.setOnCheckedChangeListener { _, isChecked ->
+            if (!isChecked && binding.switchAutoDownloadUpdate.isChecked) {
+                binding.switchAutoDownloadUpdate.isChecked = false
+            }
+        }
+
+        val currentVer = UpdateManager.getCurrentVersionName(this)
+        binding.tvCurrentVersionBadge.text = "当前 v$currentVer"
+        binding.tvUpdateStatus.text = "更新源：GitHub Releases (${UpdateManager.GITHUB_OWNER}/${UpdateManager.GITHUB_REPO})"
+        binding.btnCheckUpdate.setOnClickListener {
+            UpdateManager.checkManually(this) { status ->
+                binding.tvUpdateStatus.text = status
+            }
+        }
+        binding.btnOpenReleases.setOnClickListener {
+            UpdateManager.openReleasesPage(this)
+        }
+
         binding.btnSaveSettings.setOnClickListener { saveAndExit() }
         binding.btnResetDefaults.setOnClickListener {
             val defaults = CastSettings.reset(this)
@@ -88,6 +112,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshKeepAliveCard()
+        UpdateManager.resumePendingInstallIfAllowed(this)
     }
 
     private fun refreshKeepAliveCard() {
@@ -163,6 +188,8 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchStatBitrate.isChecked = config.showBitrateStat
         binding.switchStatResolution.isChecked = config.showResolutionStat
         binding.etDefaultPort.setText(config.port.toString())
+        binding.switchAutoCheckUpdate.isChecked = config.autoCheckUpdate
+        binding.switchAutoDownloadUpdate.isChecked = config.autoDownloadUpdate
     }
 
     private fun updateAudioSyncDelayText() {
@@ -220,7 +247,9 @@ class SettingsActivity : AppCompatActivity() {
                 showBitrateStat = binding.switchStatBitrate.isChecked,
                 showResolutionStat = binding.switchStatResolution.isChecked,
                 swipeSensitivity = selectedSwipeSensitivity,
-                audioSyncDelayMs = selectedAudioSyncDelayMs
+                audioSyncDelayMs = selectedAudioSyncDelayMs,
+                autoCheckUpdate = binding.switchAutoCheckUpdate.isChecked,
+                autoDownloadUpdate = binding.switchAutoDownloadUpdate.isChecked
             )
         )
         Toast.makeText(this, "参数已保存，下次连接立即生效", Toast.LENGTH_SHORT).show()

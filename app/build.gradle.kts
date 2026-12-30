@@ -11,14 +11,31 @@ android {
         applicationId = "com.airlink.cast"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.7.1"
+        versionCode = 10
+        versionName = "1.8.0"
+    }
+
+    signingConfigs {
+        create("releaseEnv") {
+            val ksPath = System.getenv("AIRLINK_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("AIRLINK_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("AIRLINK_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("AIRLINK_KEY_PASSWORD") ?: ""
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            val hasReleaseKeystore = !System.getenv("AIRLINK_KEYSTORE_PATH").isNullOrBlank()
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("releaseEnv")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -197,6 +197,41 @@
                 <EditText android:id="@+id/etDefaultPort" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:background="@drawable/bg_input_light" android:hint="58888" android:inputType="number" android:paddingHorizontal="14dp" android:text="58888" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
             </LinearLayout>
 
+                        <!-- 分组 5：应用更新与版本 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:layout_marginBottom="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="8dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="应用更新与版本" android:textColor="@color/text_section" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvCurrentVersionBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_soft" android:paddingHorizontal="10dp" android:paddingVertical="3dp" android:text="当前 v1.8.0" android:textColor="@color/brand_blue" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_card_light" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="启动时自动检查更新" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="打开主页时静默检查 GitHub 新版本（非强制，可随时关闭）" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchAutoCheckUpdate" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="查到新版本自动下载更新" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="开启后检测到新版本自动后台下载安装包并唤起安装；关闭则仅弹窗询问" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/switchAutoDownloadUpdate" style="@style/AirLinkSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="14dp" android:background="@color/divider_soft" />
+
+                <TextView android:id="@+id/tvUpdateStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="更新源：GitHub Releases (Ruling-lab/Airlink)" android:textColor="@color/text_secondary" android:textSize="12sp" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnCheckUpdate" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:background="@drawable/bg_pill_primary" android:clickable="true" android:focusable="true" android:gravity="center" android:text="立即检查更新" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnOpenReleases" android:layout_width="wrap_content" android:layout_height="38dp" android:background="@drawable/bg_pill_soft" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="14dp" android:text="GitHub 发布页" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
             <Button android:id="@+id/btnSaveSettings" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="18dp" android:backgroundTint="@color/brand_blue" android:text="保存设置" android:textColor="@color/white" android:textSize="15sp" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

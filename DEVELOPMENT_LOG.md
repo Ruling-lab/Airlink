@@ -15,7 +15,7 @@
 | **画面自适应渲染** | `TextureView` + GPU `Matrix` 正/逆矩阵变换 + 动态 `TYPE_RESIZE` | 随发送端横竖屏实时重建解码器与画布比例，适配任意屏幕尺寸 |
 | **音频同步（可选）** | 独立 UDP 端口（视频端口 + 1）+ 48kHz `AudioPlaybackCapture` + Fast Track `AudioTrack` + 可选视频微延时 | 10ms 分块无阻塞传输、零积压追帧，配合 0–300ms 音画同步补偿消除声音滞后 |
 | **反向触控（可选）** | TCP 全双工反向通道 + `AccessibilityService` 实时流式 `continueStroke` | 接收端手势与侧滑返回实时映射到发送端，支持滑动距离比例调节 |
-| **云端构建** | GitHub Actions (`ubuntu-latest` + JDK 17 + Gradle 8.7) | 免本地 Android Studio，直接产出可安装的 `app-release.apk` |
+| **云端构建与自更新** | GitHub Actions + GitHub Releases + `UpdateManager` (`FileProvider`) | 自动编译并发布 Release APK，客户端支持可选自动检查/下载更新 |
 
 ---
 
@@ -58,6 +58,11 @@
 - 音频采样率由 `44.1kHz` 升级为 Android 原生 HAL 频率 `48kHz`，单次采集分块压缩至 `10ms (960 B)`，避免重采样并命中 `AudioTrack` 低延迟 Fast Track。
 - 独立音频通道（`视频端口 + 1`）由 TCP 重构为低延迟 UDP（附加 `[sessionId: 4B][seq: 4B]` 包头与 `IPTOS_LOWDELAY`），接收端采用非阻塞 `DatagramChannel + Selector` 每次唤醒排空网卡队列并最多仅保留最新 2 帧（20ms），彻底杜绝 Wi-Fi 重传和时钟漂移造成的声音累积滞后；重连或静音超 200ms 自动 `flush()`。
 - 接收端 `CastServer` 新增可选压缩帧微延时队列（不影响 `TYPE_PONG` 与横竖屏 `TYPE_RESIZE`），并在设置页新增「音画同步补偿（视频微延时）」滑块（0–300ms，默认 0ms），用于精准对齐系统采集固有延迟或接收端蓝牙耳机延迟。
+
+### v1.8.0 — 可选 GitHub 自动检查更新与云端自动发布 Release
+- 新增 `UpdateManager` 与 `FileProvider`（`res/xml/file_paths.xml` + `REQUEST_INSTALL_PACKAGES` 权限），支持对接 GitHub Releases API (`Ruling-lab/Airlink`) 进行语义化版本对比、处理多级 CDN 重定向下载 APK 并自动检测与引导「安装未知应用」权限。
+- 全程保持非强制：设置页新增「应用更新与版本」分组，提供「启动时自动检查更新」（默认开）、「查到新版本自动下载更新」（默认关）独立开关与「立即检查更新」「GitHub 发布页」按钮；弹窗支持「立即更新」「暂不更新」「忽略此版本」；主页概览卡片同步增加版本号显示与快捷「检查更新」入口。
+- 升级 `app/build.gradle.kts` 与 `.github/workflows/build-apk.yml`：支持环境变量注入固定签名密钥（保证覆盖安装不报签名冲突，未配置时仍自动兼容 debug 签名），并在推送 `v*` 标签或手动勾选 `publish_release` 时自动创建 GitHub Release 并附带命名规范的 APK 文件。
 
 ---
 

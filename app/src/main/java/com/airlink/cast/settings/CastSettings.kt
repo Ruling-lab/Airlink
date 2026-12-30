@@ -21,7 +21,9 @@ data class CastConfig(
     val showBitrateStat: Boolean = true,        // 显示传输码率 (Mbps)
     val showResolutionStat: Boolean = false,    // 显示当前分辨率
     val swipeSensitivity: Int = 75,             // 反控滑动距离比例 (40~150%，默认75%防滑过头)
-    val audioSyncDelayMs: Int = 0               // 音画同步视频微延时补偿 (0~300ms，仅开启音频时生效)
+    val audioSyncDelayMs: Int = 0,              // 音画同步视频微延时补偿 (0~300ms，仅开启音频时生效)
+    val autoCheckUpdate: Boolean = true,        // 启动时自动检查 GitHub 新版本（非强制，可关闭）
+    val autoDownloadUpdate: Boolean = false     // 查到新版本时自动后台下载安装包并唤起安装
 )
 
 object CastSettings {
@@ -45,6 +47,8 @@ object CastSettings {
     private const val KEY_SHOW_RESOLUTION = "show_resolution"
     private const val KEY_SWIPE_SENSITIVITY = "swipe_sensitivity"
     private const val KEY_AUDIO_SYNC_DELAY_MS = "audio_sync_delay_ms"
+    private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
+    private const val KEY_AUTO_DOWNLOAD_UPDATE = "auto_download_update"
 
     fun load(context: Context): CastConfig {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -66,7 +70,9 @@ object CastSettings {
             showBitrateStat = prefs.getBoolean(KEY_SHOW_BITRATE, true),
             showResolutionStat = prefs.getBoolean(KEY_SHOW_RESOLUTION, false),
             swipeSensitivity = prefs.getInt(KEY_SWIPE_SENSITIVITY, 75).coerceIn(40, 150),
-            audioSyncDelayMs = prefs.getInt(KEY_AUDIO_SYNC_DELAY_MS, 0).coerceIn(0, 300)
+            audioSyncDelayMs = prefs.getInt(KEY_AUDIO_SYNC_DELAY_MS, 0).coerceIn(0, 300),
+            autoCheckUpdate = prefs.getBoolean(KEY_AUTO_CHECK_UPDATE, true),
+            autoDownloadUpdate = prefs.getBoolean(KEY_AUTO_DOWNLOAD_UPDATE, false)
         )
     }
 
@@ -90,6 +96,8 @@ object CastSettings {
             .putBoolean(KEY_SHOW_RESOLUTION, config.showResolutionStat)
             .putInt(KEY_SWIPE_SENSITIVITY, config.swipeSensitivity.coerceIn(40, 150))
             .putInt(KEY_AUDIO_SYNC_DELAY_MS, config.audioSyncDelayMs.coerceIn(0, 300))
+            .putBoolean(KEY_AUTO_CHECK_UPDATE, config.autoCheckUpdate)
+            .putBoolean(KEY_AUTO_DOWNLOAD_UPDATE, config.autoDownloadUpdate)
             .apply()
     }
 

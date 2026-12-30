@@ -1,7 +1,7 @@
 # AirLink Engineering Handoff Document
 
 > **Project**: `AirLink` (`com.airlink.cast`)  
-> **Current Version**: `v1.7.1` (`versionCode = 9`)  
+> **Current Version**: `v1.8.0` (`versionCode = 10`)  
 > **Vision & Scope**: General-purpose, low-latency **cross-device screen mirroring and interconnection** across Android phones, tablets, smart displays/TVs, and Android car head units (`minSdk = 26`, `targetSdk = 34`), designed to evolve into a broader multi-device interconnection suite.  
 > **GitHub Repository**: `https://github.com/Ruling-lab/Airlink`  
 > **UI Style**: Light MIUIX / HyperOS-inspired (`#EEF3FB` canvas, `#FFFFFF` 24dp grouped cards, `#2563EB` accents)
@@ -12,14 +12,15 @@
 
 AirLink is a **single-APK, dual-role Android screen-mirroring and remote-control app** where any Android device can act as either Sender or Receiver over Wi-Fi LAN, hotspot, or USB tethering via QR code or direct IP.
 
-As of **v1.7.1**, the following capabilities are implemented and verified (XML/Kotlin/ViewBinding/Manifest validated):
+As of **v1.8.0**, the following capabilities are implemented and verified (XML/Kotlin/ViewBinding/Manifest validated):
 - **Core Video Mirroring**: 60 FPS hardware H.264 (`MediaProjection` + `MediaCodec`) over TCP with Baseline profile (zero B-frames), `TCP_NODELAY`, `IPTOS_LOWDELAY`, and dual-thread receiver decoding/rendering.
 - **Dynamic Orientation & Resolution Sync**: Sender listens to `DisplayManager.DisplayListener`; on rotation it recreates the encoder, resizes `VirtualDisplay`, and sends `TYPE_RESIZE` in-band so the Receiver rebuilds its decoder and auto-rotates (`TextureView` + GPU `Matrix`) cleanly on any screen aspect ratio.
 - **Optional Low-Latency UDP Wi-Fi Audio (`port + 1`) & Lip-Sync Compensation**: Independent UDP stream carrying **48 kHz Mono 16-bit PCM** in 10ms (`960 B`) chunks with `[sessionId: 4B][seq: 4B]` headers via `AudioPlaybackCaptureConfiguration` -> 48 kHz Fast Track `AudioTrack`, with receiver-side zero-backlog draining (retaining at most 2 packets / 20ms) and configurable compressed-frame video delay (`audioSyncDelayMs`, `0–300ms`) for lip-sync alignment.
 - **Optional Reverse Touch Control**: Full-duplex reverse channel on the main TCP socket using real-time streaming gestures (`CTRL_TOUCH_DOWN` / `CTRL_TOUCH_MOVE` / `CTRL_TOUCH_UP` via `StrokeDescription.continueStroke()`), inverse-matrix coordinate mapping, adjustable swipe sensitivity (`0.40x–1.50x`, default `0.75x`), and full Receiver back-gesture takeover until unlocked.
 - **AssistiveTouch Floating Ball & Configurable HUD**: Draggable edge-snapping ball (opacity `15%–100%`) plus individually toggleable corner HUD metrics (`FPS`, `ms` RTT latency, `Mbps`, resolution).
 - **Keep-Alive Diagnostics**: Live checks and OEM-aware shortcuts (Huawei/Honor, Xiaomi/HyperOS, OPPO/OnePlus, vivo/iQOO) for battery optimization, notification permission, and Accessibility service.
-- **CI/CD**: `.github/workflows/build-apk.yml` builds `app-release.apk` automatically on push to `main`/`master` or manual dispatch.
+- **Optional GitHub Auto-Update (`UpdateManager.kt`)**: Non-mandatory in-app updater querying `https://api.github.com/repos/Ruling-lab/Airlink/releases/latest` with semantic version comparison, separate `autoCheckUpdate` (default `true`) and `autoDownloadUpdate` (default `false`) switches, manual check buttons on Home & Settings, per-version ignore support, redirect-safe APK downloader, and `FileProvider` + `REQUEST_INSTALL_PACKAGES` installation flow.
+- **CI/CD & Automated Releases**: `.github/workflows/build-apk.yml` dynamically extracts `versionName`, supports optional persistent keystore secrets (`AIRLINK_KEYSTORE_BASE64`, etc.) for seamless in-place OTA upgrades, uploads `AirLink-v<ver>-release-apk`, and publishes a GitHub Release with attached APK on `v*` tags or manual `publish_release=true`.
 
 ---
 
@@ -105,10 +106,12 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
    - Enumerates `NetworkInterface.getNetworkInterfaces()` directly (prioritizing `wlan*`, `ap*`, `swlan*`, `softap*`, `eth*`/`usb*`) so hotspot host devices always display their reachable IPv4.
 6. **Android 14 Foreground Service & Projection Rules**:
    - Only passes `FOREGROUND_SERVICE_TYPE_MICROPHONE` to `startForeground()` when `enableAudio && RECORD_AUDIO` is granted; uses `MediaProjectionConfig.createConfigForDefaultDisplay()` on API 34+ so full-screen capture is selected by default.
-7. **Release Signing**:
-   - `app/build.gradle.kts` currently uses `signingConfigs.getByName("debug")` for `release` so CI builds installable APKs with zero keystore setup. Replace with an encrypted release keystore secret before public store distribution.
+7. **Release Signing & In-Place OTA Upgrades**:
+   - `app/build.gradle.kts` checks `AIRLINK_KEYSTORE_PATH` / `AIRLINK_KEYSTORE_PASSWORD` / `AIRLINK_KEY_ALIAS` / `AIRLINK_KEY_PASSWORD` environment variables first and falls back to `debug` signing if unset. Because ephemeral GitHub Actions runners generate a new debug keystore per run, configuring the four `AIRLINK_KEYSTORE_*` GitHub Secrets is strongly recommended so in-app APK updates install directly over previous builds without signature mismatch errors.
 8. **48 kHz UDP Audio Fast Track + Zero-Backlog Drain & Lip-Sync Compensation**:
    - Previous 44.1 kHz TCP audio bypassed Android's native 48 kHz HAL Fast Track (adding resampler/Normal-Mixer latency) and accumulated unbounded playback lag after Wi-Fi retries or clock drift. v1.7.1 switches `port + 1` to 48 kHz 10ms UDP datagrams with receiver-side socket draining (keeping ≤2 packets / 20ms) and adds an optional compressed-frame video delay (`audioSyncDelayMs`, 0–300ms) in `CastServer` to match intrinsic `AudioPlaybackCapture` or Bluetooth output latency. Note: Sender and Receiver must both run v1.7.1+ for audio compatibility.
+9. **Non-Forced GitHub Self-Update (`UpdateManager` + `FileProvider`)**:
+   - Startup checks are gated by `autoCheckUpdate`, run at most once per process (`hasCheckedThisLaunch`), and respect `ignored_release_tag`. APK downloads manually follow up to 6 HTTP redirects (`301/302/303/307/308`) for GitHub CDN compatibility, write atomically via `.tmp` rename into `cacheDir/updates/`, and check `canRequestPackageInstalls()` before launching `FileProvider` install intents (`resumePendingInstallIfAllowed` resumes automatically on returning from system permission settings).
 
 ---
 
@@ -116,11 +119,11 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
 
 | Path | Responsibility |
 | :--- | :--- |
-| `.github/workflows/build-apk.yml` | CI workflow (JDK 17 + Gradle 8.7 -> `AirLink-v1.7.1-release-apk`) |
-| `app/build.gradle.kts` | Module dependencies, `com.airlink.cast`, `v1.7.1` |
-| `app/src/main/AndroidManifest.xml` | Permissions, Activities, Services, Accessibility registration |
+| `.github/workflows/build-apk.yml` | CI workflow (JDK 17 + Gradle 8.7, optional keystore signing, artifact upload & automated GitHub Release on `v*` tag / `publish_release`) |
+| `app/build.gradle.kts` | Module dependencies, `com.airlink.cast`, `v1.8.0`, env-based release signing with debug fallback |
+| `app/src/main/AndroidManifest.xml` | Permissions (incl. `REQUEST_INSTALL_PACKAGES`), Activities, Services, `FileProvider`, Accessibility registration |
 | `.../protocol/CastProtocol.kt` | Binary framing, resize, ping/pong, streaming touch, 48kHz UDP audio constants & `airlink://` QR parser |
-| `.../settings/CastSettings.kt` | `SharedPreferences` config model (video, audio, lip-sync delay, control, sensitivity, HUD, ball alpha) |
+| `.../settings/CastSettings.kt` | `SharedPreferences` config model (video, audio, lip-sync delay, control, sensitivity, HUD, ball alpha, update toggles) |
 | `.../settings/SettingsActivity.kt` | Settings UI + live keep-alive & accessibility status checks |
 | `.../MainActivity.kt` | Unified dual-role home screen with floating pill dock |
 | `.../receiver/ReceiverActivity.kt` | `TextureView` matrix renderer, AssistiveTouch ball, takeover back-intercept, HUD |
@@ -134,6 +137,8 @@ Format: `[Type: 1B] [PtsUs: 8B] [Length: 4B] [Payload: Length B]` (max `8 MB`)
 | `.../util/InsetsHelper.kt` | System bar & cutout padding helper |
 | `.../util/NetworkUtils.kt` | Multi-interface IPv4 enumerator |
 | `.../util/QrCodeUtils.kt` | ZXing QR bitmap generator |
+| `.../util/UpdateManager.kt` | Optional GitHub Releases update checker, SemVer comparator, redirect-safe APK downloader & `FileProvider` installer |
+| `app/src/main/res/xml/file_paths.xml` | `FileProvider` cache-path definition for downloaded update APKs |
 
 ---
 

@@ -11,6 +11,7 @@ import com.airlink.cast.settings.CastSettings
 import com.airlink.cast.settings.SettingsActivity
 import com.airlink.cast.util.InsetsHelper
 import com.airlink.cast.util.NetworkUtils
+import com.airlink.cast.util.UpdateManager
 
 class MainActivity : AppCompatActivity() {
 
@@ -36,11 +37,18 @@ class MainActivity : AppCompatActivity() {
         binding.navReceiver.setOnClickListener { openReceiver() }
         binding.navSender.setOnClickListener { openSender() }
         binding.navSettings.setOnClickListener { openSettings() }
+
+        binding.tvAppVersion.text = "应用版本 · v${UpdateManager.getCurrentVersionName(this)}"
+        binding.btnQuickCheckUpdate.setOnClickListener {
+            UpdateManager.checkManually(this)
+        }
+        UpdateManager.checkOnStartupIfEnabled(this)
     }
 
     override fun onResume() {
         super.onResume()
         refreshNetworkAndConfig()
+        UpdateManager.resumePendingInstallIfAllowed(this)
     }
 
     private fun refreshNetworkAndConfig() {
